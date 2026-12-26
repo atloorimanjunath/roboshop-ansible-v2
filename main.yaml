@@ -1,0 +1,5 @@
+- name: congigure {{ component }}
+  hosts: "{{ component }}"
+  become: yes
+  roles:
+  - "{{ component }}"

@@ -12,9 +12,9 @@
     path: /app
     state: absent
 
-- name: remove catalogue.zip
+- name: remove {{ component }}.zip
   file:
-    path: /tmp/catalogue.zip
+    path: /tmp/{{ component }}.zip
     state: absent
 
 - name: create app directory
@@ -22,13 +22,13 @@
     path: /app
     state: directory
 
-- name: download catalogue application
+- name: download {{ component }} application
   ansible.builtin.get_url:
-    url: https://raw.githubusercontent.com/daws-92s/roboshop-documentation/refs/heads/main/artifacts/catalogue-v4.zip
-    dest: /tmp/catalogue.zip
+    url: https://raw.githubusercontent.com/daws-92s/roboshop-documentation/refs/heads/main/artifacts/{{ component }}-v4.zip
+    dest: /tmp/{{ component }}.zip
 
 - name: unzip the code
   ansible.builtin.unarchive:
-    src: /tmp/catalogue.zip
+    src: /tmp/{{ component }}.zip
     dest: /app
     remote_src: true

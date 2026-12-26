@@ -8,47 +8,35 @@
     name: common
     tasks_from: app-setup
 
+- name: systemd servise setup
+  include_role:
+    name: common
+    tasks_from: systemd_service
 
 
+- name: copy mondo repo
+  copy:
+    src: mongo.repo
+    dest: /etc/yum.repos.d/mongo.repo
 
+- name: install mongodb client
+  package: 
+    name: mongodb-mongosh
+    state: present
 
-# - name: install dependencies
-#   community.general.npm:
-#     path: /app
+- name: check the products load or not 
+  command: mongosh --host mongodb.manjudev.store --quiet --eval 'db.getSiblingDB("catalogue").products.countDocuments()'
+  register: product_count
 
-# - name: copy the catalogue service file
-#   copy:
-#     src: catalogue.service.j2
-#     dest: /etc/systemd/system/catalogue.service
+- name: products count
+  debug:
+    msg: "{{ product_count }}"
 
-# - name: copy mondo repo
-#   copy:
-#     src: mongo.repo
-#     dest: /etc/yum.repos.d/mongo.repo
+- name: products load
+  shell: mongosh --host mongodb.manjudev.store </app/db/master-data.js
+  when: product_count.stdout | int == 0
 
-# - name: install mongodb client
-#   package: 
-#     name: mongodb-mongosh
-#     state: present
-
-# - name: check the products load or not 
-#   command: mongosh --host mongodb.manjudev.store --quiet --eval 'db.getSiblingDB("catalogue").products.countDocuments()'
-#   register: product_count
-
-# - name: products count
-#   debug:
-#     msg: "{{ product_count }}"
-
-# - name: products load
-#   shell: mongosh --host mongodb.manjudev.store </app/db/master-data.js
-#   when: product_count.stdout | int == 0
-
-# - name: demon-reload and start catalogue
-#   ansible.builtin.systemd_service:
-#     daemon_reload: true
-
-# - name: start and enable catalogue
-#   service:
-#     name: catalogue
-#     state: restarted
-#     enabled: yes
+- name: restart setup
+  include_role:
+    name: common
+    tasks_from: restart-setup

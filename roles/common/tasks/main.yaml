@@ -1,0 +1,4 @@
+- name: common tasks
+  debug:
+    msg: "I am common tasks"
+

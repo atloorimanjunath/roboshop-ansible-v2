@@ -8,6 +8,11 @@
     name: common
     tasks_from: app-setup
 
+- name: dependencies setup
+  include_role:
+    name: common
+    tasks_from: dependencies-setup
+
 - name: systemd servise setup
   include_role:
     name: common

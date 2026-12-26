@@ -1,0 +1,88 @@
+- name : create ec2-instances using ansible module
+  hosts: local
+  connection: local
+  vars:
+    instances: ["mongodb","redis","mysql","rabbitmq","catalogue","user","cart","shipping","payment","frontend"]
+    action: create
+    domain_name: manjudev.store
+    ami_id: ami-0055977a6e828a4f4
+  tasks:
+  - name: instances creation
+    amazon.aws.ec2_instance:
+      name: "roboshop-{{ item }}"
+      image_id: "{{ ami_id}}"
+      instance_type: t3.micro
+      security_groups:
+      - roboshop-common
+      - roboshop-{{ item }}
+      region: us-east-1
+    loop: "{{ instances }}"
+    when: action == "create"
+    register: ec2_output
+
+  # - name: ec2_output
+  #   debug:
+  #     msg: "{{ec2_output}}"
+
+  - name: create and update r53 route record
+    amazon.aws.route53:
+      state: present
+      zone: "{{ domain_name }}"
+      record: "{{ item.item }}.{{ domain_name }}" #mongodb.manjudev.store
+      type: A 
+      ttl: 1
+      value: "{{ item.instances[0].private_ip_address }}"
+      overwrite: true
+    loop: "{{ ec2_output.results }}"
+    when: action == "create" 
+    register: route53_output
+
+
+  - name: frontend r53 route record for users
+    amazon.aws.route53:
+      state: present
+      zone: "{{ domain_name }}"
+      record: "{{ domain_name }}" #manjudev.store
+      type: A 
+      ttl: 1
+      value: "{{ item.instances[0].public_ip_address }}"
+      overwrite: true
+    loop: "{{ ec2_output.results }}"
+    when: (action == "create" and item.item == "frontend")
+    register: route53_output
+
+  # - name: print route53
+  #   debug:
+  #     msg: "{{ route53_output }}"
+
+  - name: Delete the Route 53 record
+    amazon.aws.route53:
+      state: absent
+      zone: "{{ domain_name }}"
+      record: "{{ item }}.{{ domain_name }}" #mongodb.manjudev.store
+      type: A 
+      ttl: 1
+    loop: "{{ instances }}"
+    when: action == "delete"
+
+  - name: frontend r53 route record delete
+    amazon.aws.route53:
+      state: present
+      zone: "{{ domain_name }}"
+      record: "{{ domain_name }}" #manjudev.store
+      type: A 
+      ttl: 1
+    when: (action == "delete" and instances == "frontend")
+    register: route53_output
+  
+  - name: instances delete
+    amazon.aws.ec2_instance:
+      state: absent
+      name: "roboshop-{{ item }}"
+      image_id: "{{ ami_id }}"
+      instance_type: t3.micro
+      region: us-east-1
+      wait: false
+    loop: "{{ instances }}"
+    when: action == "delete"
+    
